@@ -17,7 +17,6 @@ def input_check(path="data/sheet2.csv"):
 
 def load_name_to_id(path="data/物品表.csv"):
     name_ID = {}
-    posttion = []
     try:
         if os.path.getsize(path) == 0:
             raise CheckAbort("文件为空",2)
@@ -27,15 +26,23 @@ def load_name_to_id(path="data/物品表.csv"):
                 name_ID[row["物品名"]] = row["物品ID"]
     except FileNotFoundError as e:
         raise CheckAbort(f"{os.path.basename(e.filename)}文件不存在",2) from e 
-    if name in name_ID.keys():
-        pos = sentence.find()
-        r = {pos:item}
-        posttion.append(r)
+    return name_ID
+
+def parse_sentence(sentence):
+    names = load_name_to_id()
+    positons = {}
+    for name in names:
+        pos = sentence.find(name)
+        if pos != -1:
+            positons[name] = pos
+    return positons
+     
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if not args:
-        sentence = "".join(args)
-
-def parse_sentence(sentence):
-     
+    if args:
+        sentence = " ".join(args)
+        print(parse_sentence(sentence))
+    else:
+        print("用法：python extract.py <文件名>")
+        sys.exit(2)
