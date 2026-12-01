@@ -31,11 +31,34 @@ def load_name_to_id(path="data/物品表.csv"):
 def parse_sentence(sentence):
     names = load_name_to_id()
     positons = {}
+    after_decompose = []
     for name in names:
         pos = sentence.find(name)
         if pos != -1:
             positons[name] = pos
-    return positons
+    sorted_items = sorted(positons.items(),key=lambda x:x[1])
+    decompose_pos = sentence.find("分解")
+    for item in sorted_items:
+        if item[1] < decompose_pos:
+            main_name = item[0]
+        else:
+            after_decompose.append(item[0])
+    if len(after_decompose) == 0:
+        print("没有分解的产物")
+    elif len(after_decompose) == 1:
+        product1 = after_decompose[0]
+    else:
+        product1 = after_decompose[0]
+        product2 = after_decompose[1]
+    product1_id = names[product1]
+    product2_id = names[product2]
+    main_id = names[main_name]
+    header = input_check()
+    final_dict = dict.fromkeys(header,"")
+    final_dict["物品ID"] = main_id
+    final_dict["分解产物1_ID"] = product1_id
+    final_dict["分解产物2_ID"] = product2_id
+    return final_dict
      
 
 if __name__ == "__main__":
