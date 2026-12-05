@@ -1,7 +1,6 @@
 from check_config import CheckAbort
-import os
-import csv
-import sys
+import os,csv,sys
+from llm_client import ask
 
 def input_check(path="data/sheet2.csv"):
     try:
