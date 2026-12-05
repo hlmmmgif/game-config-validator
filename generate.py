@@ -1,6 +1,6 @@
-import sys
-
-from economy_check import values_check
+import sys,csv,json
+from llm_client import ask
+from economy_check import values_check,file_dir
 
 # 三个 v0.1 简化假设，正式版应从配置或需求中读取
 DEFAULT_FEE = 1000
@@ -16,11 +16,6 @@ def _mark_from_input(data_dict,sources):
 
 
 def generate_config(data_dict,sentence=None):
-    """补全 7 个字段，返回 (配置字典, 每个字段的来源)。
-
-    来源只有 5 种取值：需求原文 / 公式计算 / 常量 / AI推断 / 未填。
-    "未填" 有两种场景：这句话没提这个字段，或输入不全放弃了生成。
-    """
     sources = dict.fromkeys(data_dict, "未填")
 
     if data_dict["物品ID"] == "":
@@ -28,7 +23,8 @@ def generate_config(data_dict,sentence=None):
         _mark_from_input(data_dict, sources)
         return data_dict, sources
     if data_dict["分解产物1_ID"] == "":
-        print("分解产物1_ID为空，跳过生成", file=sys.stderr)
+        if sentence is not None:
+            print(llm(sentence))
         _mark_from_input(data_dict, sources)
         return data_dict, sources
 
@@ -59,3 +55,25 @@ def generate_config(data_dict,sentence=None):
 
     return data_dict, sources
 
+def select():
+    selections = {}
+    complete_dir = file_dir("data/物品表.csv")
+    with open(complete_dir, mode="r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            if row["类型"] == "产物":
+                selections[row["物品ID"]] = row["物品名"]
+        return selections
+
+def llm(sentence):
+    system = (
+        "你是一个游戏数值策划，你会收到来自策划发出的分解某样物品为某个产物的句子\n"
+        "这个句子里面可能会存在说把某个物品分解掉，但是没有说分解什么的情况。\n"
+        "你的任务就是推断出可能会分解出来的产物\n"
+        "要求：\n"
+        "1.这句话在描述什么分解行为？如果不明确，按常识它最可能产出什么？只能从推断的来源里挑，不确定就返回空。\n"
+        '2.最后只能输出JSON,格式:{"产物":["60001"]}\n'
+        "3.推断可能会分解出的产物最多两个\n"
+    )
+    question = f"这句话是{sentence} " + f"候选产物有{json.dumps(select(),ensure_ascii=False)}"
+    return ask(question, system=system)
